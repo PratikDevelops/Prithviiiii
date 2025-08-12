@@ -5,7 +5,9 @@ const StudentList = ({ students, onEdit, onDelete }) => (
     <thead>
       <tr>
         <th>Name</th>
-        <th>Marks</th>
+        <th>Subjects & Marks</th>
+        <th>Total Marks</th>
+        <th>Percentage</th>
         <th>Grade</th>
         <th>Actions</th>
       </tr>
@@ -14,7 +16,21 @@ const StudentList = ({ students, onEdit, onDelete }) => (
       {students.map(student => (
         <tr key={student._id}>
           <td>{student.name}</td>
-          <td>{student.marks}</td>
+          <td>
+            {student.subjects && student.subjects.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                {student.subjects.map((subj, i) => (
+                  <li key={i}>
+                    {subj.subject}: {subj.marks}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              'No subjects'
+            )}
+          </td>
+          <td>{student.totalMarks}</td>
+          <td>{student.percentage}%</td>
           <td>{student.grade}</td>
           <td>
             <button onClick={() => onEdit(student)}>Edit</button>

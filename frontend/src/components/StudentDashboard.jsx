@@ -178,15 +178,29 @@ const StudentDashboard = () => {
           <thead>
             <tr>
               <th>Name</th>
-              <th>Marks</th>
+              <th>Subjects</th>
+              <th>Total Marks</th>
+              <th>Percentage</th>
               <th>Grade</th>
             </tr>
           </thead>
           <tbody>
-            {students.map(({ _id, name, marks, grade }) => (
+            {students.map(({ _id, name, subjects, totalMarks, percentage, grade }) => (
               <tr key={_id}>
                 <td>{name}</td>
-                <td>{marks}</td>
+                <td>
+                  {Array.isArray(subjects) && subjects.length > 0 ? (
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {subjects.map((s, idx) => (
+                        <li key={idx}>{s.subject}: {s.marks}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span>-</span>
+                  )}
+                </td>
+                <td>{totalMarks}</td>
+                <td>{percentage}</td>
                 <td>{grade}</td>
               </tr>
             ))}

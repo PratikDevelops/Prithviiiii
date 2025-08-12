@@ -3,41 +3,62 @@ import api from '../api/axiosConfig';
 
 const StudentForm = ({ student, onSubmit }) => {
   const [name, setName] = useState('');
-  const [marks, setMarks] = useState('');
-  const [grade, setGrade] = useState('');
+  const [subjects, setSubjects] = useState([{ subject: '', marks: '' }]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (student) {
       setName(student.name);
-      setMarks(student.marks);
-      setGrade(student.grade);
+      setSubjects(student.subjects || [{ subject: '', marks: '' }]);
     } else {
       setName('');
-      setMarks('');
-      setGrade('');
+      setSubjects([{ subject: '', marks: '' }]);
     }
   }, [student]);
 
-  const handleSubmit = async e => {
+  const calculateResults = () => {
+    const totalMarks = subjects.reduce((sum, s) => sum + Number(s.marks || 0), 0);
+    const percentage = subjects.length
+      ? (totalMarks / (subjects.length * 100)) * 100
+      : 0;
+    let grade = 'F';
+    if (percentage >= 90) grade = 'A';
+    else if (percentage >= 75) grade = 'B';
+    else if (percentage >= 50) grade = 'C';
+    return { totalMarks, percentage: percentage.toFixed(2), grade };
+  };
+
+  const handleSubjectChange = (index, field, value) => {
+    const updated = [...subjects];
+    updated[index][field] = value;
+    setSubjects(updated);
+  };
+
+  const addSubject = () => {
+    setSubjects([...subjects, { subject: '', marks: '' }]);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name || !marks || !grade) {
-      setError('All fields are required');
+    if (!name || subjects.some((s) => !s.subject || !s.marks)) {
+      setError('Please fill all fields');
       return;
     }
     setError('');
+    const { totalMarks, percentage, grade } = calculateResults();
 
     try {
+      const payload = { name, subjects, totalMarks, percentage, grade };
+      let res;
       if (student) {
-        const res = await api.put(`/students/${student._id}`, { name, marks, grade });
+        res = await api.put(`/students/${student._id}`, payload);
         onSubmit(res.data, true);
       } else {
-        const res = await api.post('/students', { name, marks, grade });
+        res = await api.post('/students', payload);
         onSubmit(res.data, false);
       }
       setName('');
-      setMarks('');
-      setGrade('');
+      setSubjects([{ subject: '', marks: '' }]);
     } catch {
       setError('Failed to save student');
     }
@@ -45,90 +66,161 @@ const StudentForm = ({ student, onSubmit }) => {
 
   return (
     <>
-      <style>{`
-        form {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 16px;
-          margin-top: 20px;
-          user-select: none;
-        }
-        form h3 {
-          flex-basis: 100%;
-          margin-bottom: 12px;
-          font-weight: 600;
-          color: #444;
-        }
-        input {
-          flex: 1 1 150px;
-          min-width: 150px;
-          padding: 10px 14px;
-          font-size: 1rem;
-          border: 2px solid #ccc;
-          border-radius: 8px;
-          transition: border-color 0.3s ease;
-        }
-        input:focus {
-          border-color: #1565c0;
-          outline: none;
-        }
-        button {
-          background-color: #1565c0;
-          color: white;
-          border: none;
-          padding: 10px 28px;
-          font-weight: 600;
-          font-size: 1rem;
-          border-radius: 8px;
-          cursor: pointer;
-          transition: background-color 0.3s ease;
-          flex-shrink: 0;
-        }
-        button:hover {
-          background-color: #0d3b74;
-        }
-        p.error {
-          flex-basis: 100%;
-          color: #f44336;
-          font-weight: 600;
-          margin-top: 10px;
-        }
-
-        @media (max-width: 480px) {
-          input {
-            flex-basis: 100%;
+      <style>
+        {`
+          body {
+            background: linear-gradient(135deg, #f0f4f8, #d9e4f5);
+            margin: 0;
+            font-family: Arial, sans-serif;
           }
-          button {
-            flex-basis: 100%;
-          }
-        }
-      `}</style>
 
-      <form onSubmit={handleSubmit}>
+          .student-form {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 550px;
+            margin: 30px auto;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.5s ease-in-out;
+          }
+
+          @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+
+          .student-form h3 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2d3748;
+            font-size: 22px;
+          }
+
+          .student-form input {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+            flex: 1;
+            outline: none;
+            transition: all 0.25s ease;
+          }
+
+          .student-form input:focus {
+            border-color: #4a90e2;
+            box-shadow: 0 0 6px rgba(74, 144, 226, 0.4);
+            transform: scale(1.02);
+          }
+
+          /* Gap after Student Name field */
+          .name-field {
+            margin-bottom: 20px;
+          }
+
+          .subject-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px; /* more space between subject rows */
+          }
+
+          .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+          }
+
+          .student-form button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease-in-out;
+          }
+
+          .student-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+          }
+
+          .add-subject-btn {
+            background-color: #38a169;
+            color: white;
+          }
+
+          .add-subject-btn:hover {
+            background-color: #2f855a;
+          }
+
+          .submit-btn {
+            background-color: #4a90e2;
+            color: white;
+          }
+
+          .submit-btn:hover {
+            background-color: #3b7fc2;
+          }
+
+          .error-text {
+            color: #e53e3e;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+          }
+
+          @media (max-width: 500px) {
+            .subject-row {
+              flex-direction: column;
+            }
+            .button-row {
+              flex-direction: column;
+            }
+          }
+        `}
+      </style>
+
+      <form onSubmit={handleSubmit} className="student-form">
         <h3>{student ? 'Edit Student' : 'Add New Student'}</h3>
+
         <input
-          placeholder="Name"
+          className="name-field"
+          placeholder="Student Name"
           value={name}
-          onChange={e => setName(e.target.value)}
+          onChange={(e) => setName(e.target.value)}
           type="text"
         />
-        <input
-          type="number"
-          placeholder="Marks"
-          value={marks}
-          onChange={e => setMarks(e.target.value)}
-          min="0"
-          max="100"
-        />
-        <input
-          placeholder="Grade"
-          value={grade}
-          onChange={e => setGrade(e.target.value)}
-          type="text"
-        />
-        <button type="submit">{student ? 'Update' : 'Add'}</button>
-        {error && <p className="error">{error}</p>}
+
+        {subjects.map((s, index) => (
+          <div key={index} className="subject-row">
+            <input
+              placeholder="Subject"
+              value={s.subject}
+              onChange={(e) => handleSubjectChange(index, 'subject', e.target.value)}
+              type="text"
+            />
+            <input
+              type="number"
+              placeholder="Marks"
+              value={s.marks}
+              onChange={(e) => handleSubjectChange(index, 'marks', e.target.value)}
+              min="0"
+              max="100"
+            />
+          </div>
+        ))}
+
+        <div className="button-row">
+          <button type="button" className="add-subject-btn" onClick={addSubject}>
+            + Add Subject
+          </button>
+          <button type="submit" className="submit-btn">
+            {student ? 'Update' : 'Add'}
+          </button>
+        </div>
+
+        {error && <p className="error-text">{error}</p>}
       </form>
     </>
   );

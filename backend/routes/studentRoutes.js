@@ -1,12 +1,19 @@
 import express from 'express';
-import { protect, canViewStudents, isTeacher } from '../middleware/authMiddleware.js';
-import { createStudent, getStudents, updateStudent, deleteStudent } from '../controllers/studentController.js';
+import {
+  createStudent,
+  getStudents,
+  updateStudent,
+  deleteStudent,
+  getMyPerformance
+} from '../controllers/studentController.js';
+// import { protect } from '../middleware/authMiddleware.js'; // enable if you use JWT auth
 
 const router = express.Router();
 
-router.post('/', protect, isTeacher, createStudent);      // only teacher
-router.get('/', protect, canViewStudents, getStudents);  // teacher or student
-router.put('/:id', protect, isTeacher, updateStudent);    // only teacher
-router.delete('/:id', protect, isTeacher, deleteStudent); // only teacher
+router.post('/', /*protect,*/ createStudent);
+router.get('/', getStudents);
+router.put('/:id', /*protect,*/ updateStudent);
+router.delete('/:id', /*protect,*/ deleteStudent);
+router.get('/me', /*protect,*/ getMyPerformance);
 
 export default router;
